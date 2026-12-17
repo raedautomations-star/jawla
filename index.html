@@ -1160,6 +1160,16 @@ td .sub{display:block;font-size:12.5px;color:var(--muted)}
 .rvbox.good{background:var(--good-soft);color:var(--good)}
 .rvbox.poor{background:var(--poor-soft);color:var(--poor)}
 .rvbox span{color:var(--muted)}
+details.paste{border:1px dashed var(--line);border-radius:10px;padding:8px 12px;background:var(--surface)}
+details.paste summary{cursor:pointer;font-weight:600;color:var(--accent);min-height:30px;display:flex;align-items:center}
+details.paste[open] summary{margin-bottom:8px}
+details.paste textarea{width:100%;min-height:96px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--ink);margin-bottom:8px;font:inherit}
+.rvbox.fair{background:var(--fair-soft);color:var(--fair);margin-top:0}
+.rvbox .row{margin-top:6px}
+#thumbs figure{position:relative}
+#thumbs .cover{position:absolute;inset:auto 4px 4px 4px;padding:2px 4px;border:0;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;font-weight:600;text-align:center}
+#thumbs .cover.on{background:var(--accent);color:var(--accent-ink)}
+
 .guide{max-width:820px;line-height:1.85}
 .guide h3{margin:18px 0 6px}
 .guide ol,.guide ul{padding-inline-start:20px;margin:6px 0}
@@ -2105,6 +2115,15 @@ const GUIDE_HTML=()=>`<section class="card guide">
 </ol>
 <p>تقدر تتنقل بين الخطوات بالضغط على اسمها فوق، وتقدر تحفظ من أي خطوة إذا كتبت الموقع والسعر والمساحة.</p>
 
+<h3>اختصارات توفر وقتك</h3>
+<ul>
+<li><b>الصق نص الإعلان:</b> في أول خطوة اضغط «عندك نص الإعلان من الواتساب؟» والصق النص كامل، بعدها «عبّي من النص». المنصة تعبّي النوع والسعر والمساحة والغرف والمخطط والقطعة ورقم الترخيص ورابط الموقع إذا كانت مكتوبة، والنص الأصلي ينحفظ في ملاحظاتك. إذا النص فيه المخطط ورقم القطعة، الموقع يتحدد من القطعة نفسها. راجع اللي تعبّى قبل الحفظ.</li>
+<li><b>المسودة:</b> العرض اللي ما خلّصته ينحفظ في جهازك أول بأول. لو انقفلت النافذة أو الصفحة، افتح «أضف عرض» واضغط «كمّله».</li>
+<li><b>نسخة لعرض مشابه:</b> للوحدات اللي من نفس النموذج، افتح تعديل العرض واضغط «نسخة لعرض مشابه». تنفتح نسخة بنفس البيانات والصور، وتغيّر الموقع ورقم القطعة والترخيص.</li>
+<li><b>دليل السعر:</b> تحت خانة السعر يطلع سعر المتر ومقارنته بصفقات الحي، عشان تعرف إذا السعر فوق السوق أو تحته.</li>
+<li><b>الصورة الأولى:</b> اضغط «اجعلها الأولى» على أي صورة، وتصير هي اللي تطلع أول للعميل.</li>
+</ul>
+
 <h3>متى يظهر العرض للعميل؟</h3>
 <ul>
 <li>حالته «متاح».</li>
@@ -2191,13 +2210,15 @@ function endTourModal(){modal("إنهاء الجولة",`<div class="field"><spa
   <div class="field"><label for="endNotes">ملاحظات المتابعة</label><textarea id="endNotes"></textarea></div>`,`<button class="btn primary" data-act="tourEnd">حفظ وإنهاء</button><button class="btn ghost" data-act="closeModal">إلغاء</button>`)}
 function districtOptions(sel){const fs=DATA.districts.features.slice().sort((a,b)=>a.properties.name.localeCompare(b.properties.name,"ar"));return fs.map(f=>`<option value="${esc(f.properties.key)}" ${f.properties.key===sel?"selected":""}>${esc(f.properties.name)}</option>`).join("")}
 
-function listingModal(id,pre){const l=id?S.listings.get(id):null;pre=pre||{};const v=(k,d="")=>l&&l[k]!=null?l[k]:(pre[k]!=null?pre[k]:d);S.formPhotos=l&&l.photos?[...l.photos]:[];
+function listingModal(id,pre){const l=id?S.listings.get(id):null;pre=pre||{};const v=(k,d="")=>l&&l[k]!=null?l[k]:(pre[k]!=null?pre[k]:d);S.formPhotos=l&&l.photos?[...l.photos]:(pre.photos?[...pre.photos]:[]);
   const inn=(id&&S.internal.get(id))||{},iv=k=>inn[k]!=null?inn[k]:"";const legacyNotes=(!S.trial||!l||l._local)&&l&&l.notes||"";
   const cs=[...S.contacts.values()];const canUpload=S.assets&&!S.trial;
   const st=(n,t,help,body)=>`<fieldset class="wstep" data-step="${n}"${n?" hidden":""}><legend class="wleg"><span class="wnum">${n+1}</span>${t}</legend>${help?`<p class="whelp">${help}</p>`:""}<div class="form">${body}</div></fieldset>`;
   modal(l?"تعديل العرض":"أضف عرض",`<nav class="wsteps" aria-label="خطوات العرض">${WSTEPS.map((t,i)=>`<button type="button" data-act="wgo" data-n="${i}" aria-current="${i?"false":"step"}"><span>${i+1}</span>${t}</button>`).join("")}</nav>
   <form class="wform" id="lForm" data-id="${esc(id||"")}" data-step="0">
   ${st(0,"وين العقار؟","ثلاث طرق، اختر الأسهل: <b>1)</b> اضغط «حدد على الخريطة» واضغط مكان العقار، أو اضغط القطعة نفسها إذا كانت في مخطط. <b>2)</b> الصق رابط الموقع من قوقل ماب أو من الواتساب. <b>3)</b> اختر المخطط واكتب رقم القطعة، ثم حدد على الخريطة. الحي يتحدد تلقائيًا.",`
+   <div class="field full" id="wDraftBox"></div>
+   <div class="field full"><details class="paste"><summary>عندك نص الإعلان من الواتساب؟ الصقه هنا وتتعبّى الحقول</summary><textarea id="fPaste" rows="4" placeholder="الصق نص الإعلان كامل: النوع والسعر والمساحة والحي والمخطط والقطعة ورقم الترخيص ورابط الموقع"></textarea><div class="row"><button class="btn" type="button" data-act="smartFill">عبّي من النص</button></div><span class="hint" id="fPasteHint">المنصة تعبّي اللي تلقاه بس، والباقي تكمّله أنت. والنص كامل ينحفظ في ملاحظاتك الداخلية.</span></details></div>
    <div class="field full"><label for="fCoords">الإحداثيات</label><div class="row" style="flex-wrap:nowrap"><input id="fCoords" dir="ltr" placeholder="رابط قوقل ماب أو 21.6012, 39.2371" value="${l?esc(l.lat+", "+l.lng):pre.coords?esc(pre.coords):""}"><button class="btn" type="button" data-act="pickOnMap">حدد على الخريطة</button></div><span class="hint" id="fDistHint">${l?"الحي: "+esc(dname(l.districtKey)):"الحي يتحدد تلقائيًا من الإحداثيات."}</span></div>
    <div class="field"><label for="fPlan">المخطط</label><select id="fPlan"><option value="">بدون مخطط</option>${(PL.list||[]).map(p=>`<option value="${esc(p.id)}" ${v("plan")===p.id?"selected":""}>${esc(p.short)} (${esc(p.plate)})</option>`).join("")}${v("plan")&&!planById(v("plan"))?`<option value="${esc(v("plan"))}" selected>${esc(v("plan"))} (غير موجود في المنصة)</option>`:""}</select></div>
    <div class="field"><label for="fPlot">رقم القطعة</label><input id="fPlot" inputmode="numeric" value="${esc(v("plot"))}"><span class="hint">اضغط القطعة في الخريطة وهي تتعبأ.</span></div>
@@ -2206,7 +2227,7 @@ function listingModal(id,pre){const l=id?S.listings.get(id):null;pre=pre||{};con
   ${st(1,"بيانات العقار","السعر والمساحة لازمة. الباقي اختياري، وكل ما زادت التفاصيل صار العرض أوضح للعميل.",`
    <div class="field"><label for="fType">النوع</label><select id="fType">${TYPES.map(t=>`<option ${v("type","شقة")===t?"selected":""}>${t}</option>`).join("")}</select></div>
    <div class="field"><label for="fStatus">الحالة</label><select id="fStatus">${Object.entries(STATUS).map(([k,s])=>`<option value="${k}" ${v("status","available")===k?"selected":""}>${s[0]}</option>`).join("")}</select></div>
-   <div class="field"><label for="fPrice">السعر (ريال)</label><input id="fPrice" inputmode="numeric" value="${l?fmt(l.price):""}"></div>
+   <div class="field"><label for="fPrice">السعر (ريال)</label><input id="fPrice" inputmode="numeric" value="${l?fmt(l.price):""}"><span class="hint" id="fPriceHint"></span></div>
    <div class="field"><label for="fArea">المساحة (م²)</label><input id="fArea" inputmode="decimal" value="${esc(v("area"))}"><span class="hint">للفلل والأراضي والعمائر: مساحة الأرض.</span></div>
    <div class="field"><label for="fBuilt">مسطح البناء (م²، اختياري)</label><input id="fBuilt" inputmode="decimal" value="${esc(v("builtArea"))}"></div>
    <div class="field"><label for="fIncome">الدخل السنوي (للعمائر، اختياري)</label><input id="fIncome" inputmode="numeric" value="${l&&l.income?fmt(l.income):""}"></div>
@@ -2236,9 +2257,83 @@ function listingModal(id,pre){const l=id?S.listings.get(id):null;pre=pre||{};con
 `)}
   ${st(5,"راجع واحفظ","",`<div class="field full" id="wReview"></div>`)}
   <div class="field full"><span class="err" id="fErr"></span></div></form>`,
-   `<button class="btn" type="button" data-act="wprev" id="wPrev" hidden>السابق</button><button class="btn primary" data-act="wnext" id="wNext">التالي</button><button class="btn ${l?"primary":"ghost"}" data-act="saveListing" id="wSave">${l?"حفظ التعديل":"حفظ العرض"}</button><button class="btn ghost" data-act="closeModal">إلغاء</button>${l?`<button class="btn danger" data-act="deleteListing" data-id="${esc(l.id)}" style="margin-inline-start:auto">حذف العرض</button>`:""}`,{wide:true});
-  renderThumbs();
+   `<button class="btn" type="button" data-act="wprev" id="wPrev" hidden>السابق</button><button class="btn primary" data-act="wnext" id="wNext">التالي</button><button class="btn ${l?"primary":"ghost"}" data-act="saveListing" id="wSave">${l?"حفظ التعديل":"حفظ العرض"}</button><button class="btn ghost" data-act="closeModal">إلغاء</button>${l?`<button class="btn" data-act="dupListing" data-id="${esc(l.id)}">نسخة لعرض مشابه</button><button class="btn danger" data-act="deleteListing" data-id="${esc(l.id)}" style="margin-inline-start:auto">حذف العرض</button>`:""}`,{wide:true});
+  renderThumbs();priceHint();if(!l)draftOffer(pre);
 }
+/* ===== تحسينات نموذج الإضافة ===== */
+/* (أ) قراءة نص إعلان الواتساب: تعبّي الحقول الفاضية بس، والنص كامل يروح للملاحظات الداخلية */
+const toLatinDigits=t=>String(t||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/٬/g,",").replace(/٫/g,".");
+function numU(n,u){let v=parseFloat(String(n).replace(/,/g,""));if(!Number.isFinite(v))return NaN;if(/مليون|ملايين/.test(u||""))v=v<1000?v*1e6:v;else if(/ألف|الف/.test(u||""))v=v<100000?v*1e3:v;return Math.round(v)}
+function smartParse(raw){const t=toLatinDigits(raw).replace(/[\u200e\u200f]/g,"");const r={features:[]};let m;
+  m=t.match(/https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|maps\.google\.com|(?:www\.)?google\.com(?:\.sa)?\/maps)[^\s]*/);if(m)r.link=m[0];else{const c=parseCoords(t);if(c)r.coords=c.lat.toFixed(6)+", "+c.lng.toFixed(6)}
+  m=t.match(/(فيلا|فله|فلة|دوبلكس|دبلكس|شقة|شقه|دور|أرض|ارض|عمارة|عماره)/);if(m)r.type={"فله":"فيلا","فلة":"فيلا","دبلكس":"دوبلكس","شقه":"شقة","ارض":"أرض","عماره":"عمارة"}[m[1]]||m[1];
+  m=t.match(/(?:سعر\s*المتر|المتر\s*(?:ب|=|:)?|للمتر)\s*[:=]?\s*(\d[\d,.]*)/);if(m)r.ppm=numU(m[1]);
+  m=t.match(/(?:السعر|سعره|سعرها|بسعر|المطلوب|السوم|الحد)(?!\s*(?:المتر|للمتر))[^\d\n]{0,12}(\d[\d,.]*)\s*(مليون|ملايين|ألف|الف)?/)||t.match(/(\d[\d,.]*)\s*(مليون|ملايين)/);
+  if(m){const v=numU(m[1],m[2]);if(v>=10000)r.price=v}
+  if(!r.price){if(/مليونين/.test(t))r.price=2e6;else if(/مليون\s*و\s*(نص|نصف)/.test(t))r.price=15e5}
+  const noStreet=t.replace(/شارع\s*(?:عرض\s*)?\d{1,3}\s*(?:م|متر)?/g," ").replace(/(?:سعر\s*المتر|المتر|للمتر)\s*(?:ب|=|:)?\s*\d[\d,.]*/g," ");
+  m=noStreet.match(/(?:المساحة|مساحة|مساحته|مساحتها)[^\d\n]{0,10}(\d[\d,.]*)/)||noStreet.match(/(\d[\d,.]*)\s*(?:م2|م²|متر\s*مربع|مترمربع|متر|م)(?![\u0600-\u06FFA-Za-z])/);if(m){const v=numU(m[1]);if(v>=20&&v<1e6)r.area=v}
+  m=t.match(/(\d{1,3}(?:\.\d+)?)\s*[×xX*]\s*(\d{1,3}(?:\.\d+)?)/);if(m){r.features.push(`الأبعاد ${m[1]} × ${m[2]} م`);if(!r.area)r.area=Math.round(+m[1]*+m[2])}
+  const rs=/شارع\s*(?:عرض\s*)?(\d{1,3})\s*(?:م|متر)?\s*(شمالي|جنوبي|شرقي|غربي|شمال|جنوب|شرق|غرب)?/g;while((m=rs.exec(t))&&r.features.length<6){const d={"شمال":"شمالي","جنوب":"جنوبي","شرق":"شرقي","غرب":"غربي"}[m[2]]||m[2]||"";r.features.push(`شارع ${m[1]} م${d?" "+d:""}`)}
+  if(/زاوية|زاويه|ركنية|ركنيه|رأس\s*بلك|راس\s*بلك/.test(t))r.features.push("زاوية");
+  [["مسبح","مسبح"],["مصعد","مصعد"],["غرفة سائق|غرفه سائق|غرفة خادمة|غرفه خادمه","غرفة سائق أو خادمة"],["ملحق","ملحق"],["مدخل سيار","مدخل سيارة"],["مؤثث|مفروش","مؤثث"],["عدادات مستقلة|عداد مستقل","عدادات مستقلة"],["إشغال كامل|مؤجر بالكامل","إشغال كامل"]].forEach(([re,f])=>{if(new RegExp(re).test(t)&&!r.features.includes(f))r.features.push(f)});
+  m=t.match(/(\d{1,2})\s*(?:غرف|غرفة|غرفه)(?!\s*(?:سائق|خادم))/)||t.match(/غرف(?:ة)?\s*(?:النوم)?\s*[:=]?\s*(\d{1,2})/);if(m)r.rooms=m[1];
+  m=t.match(/(\d{1,2})\s*(?:دورات|دورة|دوره|حمامات|حمام)/)||t.match(/(?:دورات\s*المياه|الحمامات)\s*[:=]?\s*(\d{1,2})/);if(m)r.baths=m[1];
+  m=t.match(/عمر(?:ه|ها)?\s*(?:العقار|المبنى)?\s*[:=]?\s*(\d{1,2})/);if(m)r.age=m[1];else if(/لم\s*تسكن|ما\s*سكنت|جديد(?:ة|ه)?(?![\u0600-\u06FF])/.test(t))r.age="0";
+  m=t.match(/(الدور\s*(?:الأرضي|الارضي|الأول|الاول|الثاني|الثالث|الرابع|الخامس|\d{1,2}))/);if(m)r.floor=m[1];
+  m=t.match(/(?:الدخل|دخل)(?:\s*السنوي)?[^\d\n]{0,10}(\d[\d,.]*)\s*(مليون|ألف|الف)?/);if(m){const v=numU(m[1],m[2]);if(v>=1000)r.income=v}
+  m=t.match(/(?:ترخيص|رخصة|رخصه)\s*(?:الإعلان|الاعلان|إعلان|اعلان)?\s*(?:رقم)?\s*[:#\-]?\s*(\d{6,})/)||t.match(/رقم\s*(?:الإعلان|الاعلان)\s*[:#\-]?\s*(\d{6,})/);if(m)r.lic=m[1];
+  m=t.match(/(?:قطعة|قطعه|القطعة|القطعه)\s*(?:رقم)?\s*[:#\-]?\s*(\d{1,5}(?:\s*[\/\-]\s*[\dأ-ي]{1,3})?)/);if(m)r.plot=normPlot(m[1].replace(/\s+/g,""));
+  m=t.match(/مخطط\s+([^\n،,.:]{2,30})/);if(m&&PL.list){const cand=norm(m[1]);const p=PL.list.find(p=>cand.includes(norm(p.short)))||PL.list.find(p=>p.plate&&m[1].includes(p.plate));if(p)r.plan=p.id;else r.planName=m[1].trim()}
+  m=t.match(/(?:حي|بحي)\s+([^\s،,.:\n]{2,20})/);if(m)r.district=m[1];
+  if(r.ppm&&!r.price&&r.area)r.price=Math.round(r.ppm*r.area);
+  return r}
+async function smartFill(){const raw=($("#fPaste")||{}).value||"";if(!raw.trim()){toast("الصق نص الإعلان أول");return}
+  const r=smartParse(raw),done=[];
+  const set=(id,v,lbl)=>{const el=$("#"+id);if(!el||v==null||v==="")return;if(String(el.value).trim())return;el.value=v;done.push(lbl)};
+  if(r.type){$("#fType").value=r.type;done.push("النوع")}
+  if(r.plan&&!$("#fPlan").value){$("#fPlan").value=r.plan;done.push("المخطط")}
+  set("fPlot",r.plot,"رقم القطعة");
+  if(r.price)set("fPrice",fmt(r.price),"السعر");
+  set("fArea",r.area,"المساحة");set("fRooms",r.rooms,"الغرف");set("fBaths",r.baths,"دورات المياه");set("fAge",r.age,"العمر");set("fFloor",r.floor,"الدور");
+  if(r.income)set("fIncome",fmt(r.income),"الدخل");
+  set("fLic",r.lic,"رقم الترخيص");
+  if(r.features.length){const cur=$("#fFeat").value.split(/[،,]/).map(x=>x.trim()).filter(Boolean);const add=r.features.filter(f=>!cur.includes(f));if(add.length){$("#fFeat").value=cur.concat(add).join("، ");done.push("المميزات")}}
+  const n=$("#fNotes");if(n&&!n.value.includes(raw.trim().slice(0,40)))n.value=(n.value.trim()?n.value.trim()+"\n\n":"")+"نص الإعلان الأصلي:\n"+raw.trim();
+  let where="";
+  if((r.link||r.coords)&&!$("#fCoords").value.trim()){$("#fCoords").value=r.link||r.coords;coordsChanged();done.push("الموقع")}
+  else if(r.plan&&r.plot&&!$("#fCoords").value.trim()){const pp=planById(r.plan);if(pp){await fetchPlan(pp);const d=PL.data[pp.id],pl=d&&d.plots.find(x=>x.n===r.plot);
+      if(pl){const c=pl.ring.reduce((a,q)=>[a[0]+q[0],a[1]+q[1]],[0,0]).map(x=>x/pl.ring.length);$("#fCoords").value=c[0].toFixed(6)+", "+c[1].toFixed(6);coordsChanged();if(!$("#fArea").value.trim()&&pl.a)$("#fArea").value=pl.a;done.push("الموقع من القطعة")}
+      else where+=`القطعة ${r.plot} ما لقيتها في مخطط ${pp.short}. `}}
+  if(!$("#fCoords").value.trim())where+=r.district?`النص يذكر حي ${r.district}، بس الموقع لازم يتحدد: حدد على الخريطة أو الصق رابط الموقع. `:"الموقع ما انذكر في النص: حدد على الخريطة أو الصق رابط الموقع. ";
+  if(r.planName&&!r.plan)where+=`مخطط «${r.planName}» مو من مخططات المنصة. `;
+  if(r.ppm&&r.area&&r.price===Math.round(r.ppm*r.area))where+=`السعر محسوب من سعر المتر ${fmt(r.ppm)} × ${fmt(r.area)} م². `;
+  $("#fPasteHint").textContent=(done.length?"عبّيت: "+done.join("، ")+". ":"ما لقيت بيانات واضحة في النص. ")+where+"راجعها في الخطوات قبل الحفظ.";
+  priceHint();draftSave()}
+/* (ب) المسودة: العرض الجديد ينحفظ في هذا الجهاز أول بأول، ويرجع لو انقفلت النافذة أو الصفحة */
+const DKEY="jawla.draft.v1";
+function draftFields(){const f=$("#lForm");if(!f)return null;const o={};f.querySelectorAll("input[id],select[id],textarea[id]").forEach(el=>{if(el.type==="file"||el.id==="fPaste")return;o[el.id]=el.value});return o}
+let draftT;
+function draftSave(){const f=$("#lForm");if(!f||f.dataset.id||S.trial)return;clearTimeout(draftT);draftT=setTimeout(()=>{const g=$("#lForm");if(!g||g.dataset.id)return;const o=draftFields();if(!o)return;
+  const any=["fCoords","fPrice","fArea","fLoc","fLic","fFeat","fNotes"].some(k=>String(o[k]||"").trim())||(S.formPhotos||[]).length;if(any)ls.set(DKEY,JSON.stringify({at:Date.now(),f:o,photos:S.formPhotos||[],step:wCur()}))},500)}
+function draftClear(){clearTimeout(draftT);ls.set(DKEY,null);const b=$("#wDraftBox");if(b)b.innerHTML=""}
+function draftOffer(pre){const b=$("#wDraftBox");if(!b)return;let d=null;try{d=JSON.parse(ls.get(DKEY)||"null")}catch(e){}
+  if(!d||!d.f||Date.now()-d.at>14*864e5||(pre&&Object.keys(pre).length)){b.innerHTML="";return}
+  const what=[d.f.fType,toNum(d.f.fPrice)>0?fmt(toNum(d.f.fPrice))+" ريال":"",d.f.fLoc].filter(Boolean).join(" · ");
+  b.innerHTML=`<div class="rvbox fair"><b>عندك عرض ما انحفظ من ${esc(agoT(d.at))}</b><span>${esc(what||"بيانات ناقصة")}</span><div class="row"><button class="btn small" type="button" data-act="draftRestore">كمّله</button><button class="btn small ghost" type="button" data-act="draftDiscard">احذف المسودة</button></div></div>`}
+function draftRestore(){let d=null;try{d=JSON.parse(ls.get(DKEY)||"null")}catch(e){}if(!d)return;Object.entries(d.f).forEach(([k,v])=>{const el=$("#"+k);if(el)el.value=v});S.formPhotos=d.photos||[];renderThumbs();const b=$("#wDraftBox");if(b)b.innerHTML="";if($("#fCoords").value.trim())coordsChanged();priceHint();wShow(d.step||0);toast("رجّعت المسودة")}
+/* (ج) نسخة لعرض مشابه: للوحدات اللي من نفس النموذج عند المطورين */
+function dupListing(id){const l=S.listings.get(id);if(!l)return;
+  const pre={type:l.type,status:"available",location:l.location,area:l.area,builtArea:l.builtArea,price:l.price,income:l.income,rooms:l.rooms,baths:l.baths,age:l.age,floor:l.floor,features:l.features||[],plan:l.plan,photos:l.photos||[],tour3d:l.tour3d,tour3dFurnished:l.tour3dFurnished,contactId:l.contactId,coords:l.lat+", "+l.lng};
+  closeModal();listingModal(null,pre);if(l.price)$("#fPrice").value=fmt(l.price);if(l.income)$("#fIncome").value=fmt(l.income);coordsChanged();priceHint();toast("نسخة جديدة بنفس البيانات والصور. عدّل الموقع ورقم القطعة والترخيص، لأن كل وحدة لها ترخيص إعلان خاص",5600)}
+/* (د) دليل السعر: سعر المتر مقارنة بصفقات الحي */
+function priceHint(){const h=$("#fPriceHint");if(!h)return;const c=parseCoords(($("#fCoords")||{}).value),p=c&&districtAt(c.lat,c.lng),price=toNum(($("#fPrice")||{}).value),area=toNum(($("#fArea")||{}).value);
+  if(!(price>0&&area>0)){h.textContent="";return}const per=price/area;let t=`سعر المتر ${fmt(per)} ريال.`;
+  const f=p&&fair({districtKey:p.key,area,price,type:$("#fType").value});
+  if(f){const d=Math.round(f.diff*100);t+=` صفقات حي ${p.name}: الوسيط ${fmt(f.st.med)} للمتر، والنطاق الشائع ${fmt(f.st.p25)} إلى ${fmt(f.st.p75)}`+(Math.abs(d)>=3?`، يعني عرضك ${d>0?"أعلى":"أقل"} من الوسيط بـ ${Math.abs(d)}٪.`:"، يعني عرضك قريب من الوسيط.")+(TYPE_GROUP[$("#fType").value]==="land"?" الصفقات تخلط الأراضي بالمبني، فالمقارنة تقريبية.":"")}
+  else if(p)t+=` ما فيه صفقات كافية لحي ${p.name} للمقارنة.`;
+  h.textContent=t}
+
 const WSTEPS=["الموقع","العقار","الترخيص","الصور","للمكتب","مراجعة"];
 function wCur(){const f=$("#lForm");return f?+f.dataset.step||0:0}
 function wShow(n){const f=$("#lForm");if(!f)return;n=Math.max(0,Math.min(WSTEPS.length-1,n));f.dataset.step=n;
@@ -2263,7 +2358,7 @@ function renderReview(){const box=$("#wReview");if(!box)return;const f=$("#lForm
   box.innerHTML=`<div class="review"><div class="tblwrap"><table><tbody>${rows.map(([k,v])=>`<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}</tbody></table></div>
    ${why.length?`<div class="rvbox poor"><b>ما بيظهر للعميل بعد الحفظ:</b><ul>${why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul><span>بيظهر لك أنت في وضع الوسيط، وفي «قبل الجولة» تحت «تحتاج مراجعة».</span></div>`:`<div class="rvbox good"><b>بيظهر للعميل بعد الحفظ</b><span>${old?"":"ينحسب كأنه متأكد توفره الآن، ويحتاج تأكيد جديد بعد "+hoursLabel(browseH())+"."}</span></div>`}
    ${miss.length?`<p class="note">ناقص (اختياري): ${esc(miss.join("، "))}.</p>`:""}</div>`}
-function renderThumbs(){const t=$("#thumbs");if(!t)return;t.innerHTML=S.formPhotos.map((id,i)=>`<figure><img referrerpolicy="no-referrer" src="${esc(photoSrc(id))}" alt=""><button type="button" data-act="rmPhoto" data-i="${i}" aria-label="إزالة">×</button></figure>`).join("")}
+function renderThumbs(){const t=$("#thumbs");if(!t)return;t.innerHTML=S.formPhotos.map((id,i)=>`<figure><img referrerpolicy="no-referrer" src="${esc(photoSrc(id))}" alt=""><button type="button" data-act="rmPhoto" data-i="${i}" aria-label="إزالة">×</button>${i?`<button type="button" class="cover" data-act="coverPhoto" data-i="${i}">اجعلها الأولى</button>`:`<span class="cover on">الأولى</span>`}</figure>`).join("");draftSave()}
 function parseCoords(s){s=String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace("٫",".");let m=s.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/)||s.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/)||s.match(/[?&](?:q|query|ll|destination)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/)||s.match(/(-?\d{1,2}\.\d{3,})\s*[,،\s]\s*(-?\d{1,3}\.\d{3,})/);if(!m)return null;const a=+m[1],b=+m[2];return Math.abs(a)<=90?{lat:a,lng:b}:null}
 async function downscale(file){try{const bmp=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),"image/jpeg",.82))}catch(e){return file}}
 
@@ -2426,6 +2521,11 @@ const A={
   exitTrial(){exitTrial();toast("رجعت لوضع العرض فقط")},
   clearTrial(d,btn){if(btn.dataset.armed!=="1"){btn.dataset.armed="1";btn.textContent="اضغط مرة ثانية للتأكيد";return}LOCAL=emptyLocal();localSave();S.tourId=null;ss.set("jawla.tour",null);S.shortlist=new Set();S.chosen=new Set();S.visited=new Set();applyLocal();renderAll();toast("انمسحت بيانات التجربة")},
   addListing(){listingModal(null)},
+  smartFill(){smartFill()},
+  draftRestore(){draftRestore()},
+  draftDiscard(){draftClear();toast("انحذفت المسودة")},
+  coverPhoto(d){const i=+d.i;const x=S.formPhotos.splice(i,1)[0];S.formPhotos.unshift(x);renderThumbs()},
+  dupListing(d){dupListing(d.id)},
   wgo(d){const e=$("#fErr");if(e)e.textContent="";wShow(+d.n)},
   wnext(){const n=wCur();if(wCheck(n))wShow(n+1)},
   wprev(){const e=$("#fErr");if(e)e.textContent="";wShow(wCur()-1)},
@@ -2491,7 +2591,7 @@ async function setStatus(id,st,msg,extra){extra=extra||{};const l=S.listings.get
   const patch=Object.assign({status:st,updatedAt:now,confirmHistory:hist},extra);if(st==="available"){patch.confirmedAt=now;patch.confirmedBy=S.uid||null}
   await safe(dbUpdate("listings/"+id,patch),msg)}
 let resolving="";
-function coordsChanged(){const raw=$("#fCoords").value.trim(),c=parseCoords(raw),h=$("#fDistHint");
+function coordsChanged(){setTimeout(priceHint,0);const raw=$("#fCoords").value.trim(),c=parseCoords(raw),h=$("#fDistHint");
   if(!c&&/^https:\/\/(maps\.app\.goo\.gl|goo\.gl|maps\.google\.com|(www\.)?google\.com(\.sa)?)\//.test(raw)&&API.me&&!S.trial){if(resolving===raw)return;resolving=raw;h.textContent="جاري قراءة الموقع من الرابط…";
     api("resolve",{url:raw}).then(r=>{const cc=parseCoords(r.url);const inp=$("#fCoords");if(!inp||inp.value.trim()!==raw)return;if(cc){inp.value=cc.lat.toFixed(6)+", "+cc.lng.toFixed(6);coordsChanged()}else h.textContent="ما قدرت أطلع الإحداثيات من هذا الرابط. افتحه في قوقل ماب، واضغط مطولًا على مكان العقار، وانسخ الأرقام اللي تطلع."}).catch(e=>{h.textContent=errMsg(e)}).finally(()=>{resolving=""});return}
   if(!c){h.textContent="ما قدرت أقرأ الإحداثيات. الصق رابط قوقل ماب أو اكتبها مثل 21.6012, 39.2371";return}const p=districtAt(c.lat,c.lng);h.textContent=p?"الحي: "+p.name:"تنبيه: النقطة خارج حدود أحياء جدة المعروفة."}
@@ -2521,7 +2621,7 @@ async function saveListing(){const f=$("#lForm"),err=$("#fErr");err.textContent=
   delete doc.notes;void keepNotes;
   const fl=toNum($("#fFloorPrice").value),cm=toNum($("#fComm").value);
   const inn={notes:$("#fNotes").value.trim(),source:$("#fSource").value,contractNo:$("#fContractNo").value.trim(),contractEnd:$("#fContractEnd").value||null,commission:cm>0?cm:null,floorPrice:fl>0?fl:null,updatedAt:now};
-  if(!old.createdAt){doc.createdAt=now;doc.createdBy=S.uid||null;doc.source="إدخال المكتب";doc.confirmedAt=doc.status==="available"?now:null;doc.confirmedBy=S.uid||null;doc.demo=false}
+  if(!old.createdAt){draftClear();doc.createdAt=now;doc.createdBy=S.uid||null;doc.source="إدخال المكتب";doc.confirmedAt=doc.status==="available"?now:null;doc.confirmedBy=S.uid||null;doc.demo=false}
   if(await safe(dbSet("listings/"+id,doc))){const had=S.internal.has(id),any=inn.notes||inn.source||inn.contractNo||inn.contractEnd||inn.commission||inn.floorPrice;
     if(any||had){if(await safe(dbSet("internal/"+id,inn)))toast("انحفظ العرض")}else toast("انحفظ العرض");closeModal();openListing(id)}}
 async function saveDeposit(){const f=$("#dForm"),id=f.dataset.id,l=S.listings.get(id),err=$("#dErr");err.textContent="";
@@ -2586,7 +2686,10 @@ document.addEventListener("submit",async ev=>{ev.preventDefault();if(ev.target.i
   else if(ev.target.id==="plotGoForm")goPlot($("#plotGo").value);else if(ev.target.id==="loginForm")A.loginGo()});
 document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target&&ev.target.id==="plotGo"){ev.preventDefault();goPlot(ev.target.value)}if(ev.key==="Enter"&&ev.target&&ev.target.id==="lgKey"){ev.preventDefault();A.loginGo()}});
 window.addEventListener("hashchange",onRoute);
-let coordT;document.addEventListener("input",ev=>{if(ev.target&&ev.target.id==="fCoords"){clearTimeout(coordT);coordT=setTimeout(coordsChanged,450)}});
+let coordT;document.addEventListener("input",ev=>{const t=ev.target;if(!t)return;if(t.id==="fCoords"){clearTimeout(coordT);coordT=setTimeout(coordsChanged,450)}if(t.closest&&t.closest("#lForm")){draftSave();if(t.id==="fPrice"||t.id==="fArea")priceHint()}});
+document.addEventListener("change",ev=>{const t=ev.target;if(t&&t.id==="fType")priceHint()});
+/* الأرقام الكبيرة تنكتب بفواصل لما تطلع من الخانة */
+document.addEventListener("focusout",ev=>{const t=ev.target;if(t&&["fPrice","fIncome","fFloorPrice"].includes(t.id)){const v=toNum(t.value);if(v>0)t.value=fmt(v)}});
 window.addEventListener("resize",()=>{if(!$("#picker").hidden)closePicker()});
 async function uploadPhotos(files){if(!S.assets||S.trial||!files||!files.length)return;const hint=$("#upHint");for(const f of files){hint.textContent="جاري رفع "+f.name+"…";try{const b=await downscale(f);const r=await S.assets.upload(b,{type:b.type&&b.type.startsWith("image/")?b.type:"image/jpeg"});S.formPhotos.push(r.id);renderThumbs()}catch(e){toast(e&&e.code==="too_large"?"الصورة أكبر من الحد المسموح.":e&&e.code==="unsupported_type"?"صيغة الصورة غير مدعومة. جرّب صورة JPG أو PNG.":"تعذّر رفع الصورة.",3600)}}hint.textContent="تُصغّر الصور تلقائيًا قبل الرفع.";$("#fPhotos").value=""}
 
@@ -2629,7 +2732,7 @@ async function start(hot){
   if(lk&&API.me)toast("أهلًا "+API.me.name+"، دخلت بحساب المكتب");
   if(S.route==="tour")setTimeout(fitStops,400);
 }
-if(/[?&]qa=1/.test(location.search))window.__T={S,API,A,clientOk,clientSee,shownListings:()=>shownListings(),renderAll,TX,openListing};
+if(/[?&]qa=1/.test(location.search))window.__T={S,API,A,clientOk,clientSee,shownListings:()=>shownListings(),renderAll,TX,openListing,smartParse};
 const H=window.claude&&window.claude.hot;
 if(H&&typeof H.snapshot==="function"){try{H.snapshot(()=>({pinHash:S.pinHash,trial:S.trial,districtKey:S.districtKey,tourId:S.tourId,shortlist:[...S.shortlist],chosen:[...S.chosen],visited:[...S.visited],selectedId:S.selectedId}))}catch(e){}}
 const boot=d=>start(d).catch(e=>{console.error(e);$("#rail").innerHTML=`<div class="card"><div class="empty"><b>تعذّر تحميل الخريطة</b><span>أعد فتح الصفحة. إذا تكرر، تأكد من الاتصال بالإنترنت.</span></div></div>`});
