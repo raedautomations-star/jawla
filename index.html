@@ -1274,7 +1274,7 @@ const SET_DEF={freshHours:48,browseHours:168,officeName:"",brokerLicense:"",pric
 const S={
   mode:"broker", trial:false, pinHash:null, pinFails:0, pinWait:0, pinFlow:null,
   canEdit:null, uid:null, db:null, assets:null, user:null, dbState:"pending", netMsg:null,
-  route:"map", keepSel:false, districtKey:"المنار", selectedId:null, group:"all", cap:0, seg:"all", sort:"fresh",
+  route:"map", keepSel:false, districtKey:null, selectedId:null, group:"all", cap:0, seg:"all", sort:"fresh",
   shared:new Map(), listings:new Map(), contacts:new Map(), tours:new Map(), deals:new Map(),
   sharedSettings:Object.assign({},SET_DEF), settings:Object.assign({},SET_DEF), internal:new Map(), showCancelled:false, lastPlan:"",
   ratings:{}, events:[], pickPlot:null,
@@ -1545,7 +1545,9 @@ function renderPins(){
 function renderRoute(){if(!routeLayer)return;routeLayer.clearLayers();if(!routeOn())return;const pts=routeStops();if(pts.length<2)return;
   L.polyline(pts.map(l=>[l.lat,l.lng]),{color:cssv("--accent"),weight:3,opacity:.9,dashArray:"7 8",lineCap:"round",interactive:false}).addTo(routeLayer)}
 function districtBounds(k){const f=DATA.districts.features.find(f=>f.properties.key===k);return f?L.geoJSON(f).getBounds():null}
-function fitDistrict(){const b=districtBounds(S.districtKey);if(b)map.fitBounds(b,{padding:[40,40],maxZoom:16})}
+const HOME_BOUNDS=[[21.742,39.032],[21.818,39.138]];
+function fitHome(){map.fitBounds(HOME_BOUNDS,{padding:[20,20],maxZoom:15})}
+function fitDistrict(){if(!S.districtKey){fitHome();return}const b=districtBounds(S.districtKey);if(b)map.fitBounds(b,{padding:[40,40],maxZoom:16})}
 function fitStops(){if(!map)return;map.invalidateSize();const pts=routeStops();if(!pts.length)return;if(pts.length===1){map.setView([pts[0].lat,pts[0].lng],16);return}const lg=$("#legend").getBoundingClientRect();map.fitBounds(L.latLngBounds(pts.map(l=>[l.lat,l.lng])),{paddingTopLeft:[70,80],paddingBottomRight:[50,Math.min(260,Math.round(lg.height)+40)],maxZoom:16})}
 /* ================= plans (atlas sheets georeferenced) ================= */
 /* Each plan is redrawn as plots and service lots (from the atlas sheet), fetched per plan when it comes into view. */
@@ -1763,7 +1765,7 @@ function renderAll(reset){if(RB){RB=2;return}if(!DATA.districts)return;document.
   renderBanner();renderTop();if(S.route==="map"||S.route==="tour")renderMapSide(reset);else renderPage(reset)}
 function renderMapSide(reset){renderMapTop();renderLegend();renderRail(reset);renderPins()}
 function renderMapTop(){
-  $("#maptop").innerHTML=`<button class="mchip dist" data-act="openPicker" aria-haspopup="listbox">${ICON.pin}<span>حي ${esc(dname(S.districtKey))}</span>${ICON.down}</button>`+
+  $("#maptop").innerHTML=`<button class="mchip dist" data-act="openPicker" aria-haspopup="listbox">${ICON.pin}<span>${S.districtKey?"حي "+esc(dname(S.districtKey)):"كل الأحياء"}</span>${ICON.down}</button>`+
    GROUPS.map(([g,l])=>`<button class="mchip" data-act="group" data-g="${g}" aria-pressed="${S.group===g}">${l}</button>`).join("")+
    `<select id="capSel" aria-label="أعلى سعر">${CAPS.map(([v,l])=>`<option value="${v}" ${S.cap===v?"selected":""}>${l}</option>`).join("")}</select>`}
 function renderRail(reset){const p=$("#rail");if(!DATA.districts)return;let h;
@@ -1797,23 +1799,25 @@ function spark(m){
   </svg>`+(partial?`<p class="source">آخر ربع (${esc(lastQ)}) بياناته جزئية في المصدر (${fmt(cnt[lastQ])} صفقة فقط)، فخطه متقطع.</p>`:"");
 }
 function districtPanel(){
-  const k=S.districtKey,m=DATA.byKey[k],name=dname(k);
-  const all=sortList(shownListings().filter(l=>l.districtKey===k));
-  let h=`<section class="card"><div class="dhead"><div><div class="eyebrow">جدة</div><h1 class="dname">حي ${esc(name)}</h1></div><button class="btn small" data-act="openPicker">غيّر الحي</button></div>`;
-  if(m){const st=m[S.seg];
+  const k=S.districtKey,m=k?DATA.byKey[k]:null,name=k?dname(k):"";
+  const all=sortList(shownListings().filter(l=>!k||l.districtKey===k));
+  let h=k?`<section class="card"><div class="dhead"><div><div class="eyebrow">جدة</div><h1 class="dname">حي ${esc(name)}</h1></div><div class="row"><button class="btn small" data-act="pickAll">كل الأحياء</button><button class="btn small" data-act="openPicker">غيّر الحي</button></div></div>`
+   :`<section class="card"><div class="dhead"><div><div class="eyebrow">جدة</div><h1 class="dname">كل الأحياء</h1></div><button class="btn small" data-act="openPicker">اختر حي</button></div>`;
+  if(!k)h+=`<p class="note">اضغط أي حي على الخريطة، أو اختره من «اختر حي»، ويطلع لك مؤشر سعر المتر فيه.</p>`;
+  else if(m){const st=m[S.seg];
     h+=`<div class="seg" role="group" aria-label="نوع المساحة">${["all","units","large"].map(s=>`<button data-act="seg" data-s="${s}" aria-pressed="${S.seg===s}">${SEG_LABEL[s]}</button>`).join("")}</div>`;
     h+=st?`<div class="tiles"><div class="tile"><b>${fmt(st.med)}</b><small>وسيط ريال/م²</small></div><div class="tile"><b class="num rng">${fmt(st.p25)}–${fmt(st.p75)}</b><small>النطاق الشائع</small></div><div class="tile"><b>${fmt(st.n)}</b><small>صفقة في 9 أشهر</small></div></div>`
           :`<p class="note">صفقات هذا النوع قليلة في الحي، فما نعرض لها مؤشرًا.</p>`;
     h+=spark(m)+`<p class="source">وسيط سعر المتر لكل ربع لكل الصفقات السكنية، من حساب المنصة اعتمادًا على صفقات وزارة العدل المفتوحة (${esc(DATA.market.meta.window)}). ${esc(DATA.market.meta.windowNote)}.</p>`;
   }else h+=`<p class="note">ما تتوفر صفقات كافية لهذا الحي في الفترة الأخيرة لعرض مؤشر سعر.</p>`;
   h+=`</section>`;
-  if(S.mode==="broker"){const pend=[...S.listings.values()].filter(l=>l.districtKey===k&&l.status==="available"&&!clientOk(l)).length;
-    if(pend)h+=`<div class="callout"><span>${pend===1?"عرض واحد":fmt(pend)+" عروض"} في الحي ما يدخل مسار العميل: يحتاج تأكيد توفر أو ترخيص إعلان ساري.</span><button class="btn small" data-act="goto" data-r="prep">راجعها</button></div>`}
+  if(S.mode==="broker"){const pend=[...S.listings.values()].filter(l=>(!k||l.districtKey===k)&&l.status==="available"&&!clientOk(l)).length;
+    if(pend)h+=`<div class="callout"><span>${pend===1?"عرض واحد":fmt(pend)+" عروض"} ${k?"في الحي":"في المنصة"} ما يدخل مسار العميل: يحتاج تأكيد توفر أو ترخيص إعلان ساري.</span><button class="btn small" data-act="goto" data-r="prep">راجعها</button></div>`}
   h+=`<section class="card"><div class="list-head"><h2>الفرص المتاحة <span class="num muted">(${all.length})</span></h2>
    <select id="sortSel" class="sel" aria-label="الترتيب"><option value="fresh" ${S.sort==="fresh"?"selected":""}>الأحدث تأكيدًا</option><option value="price" ${S.sort==="price"?"selected":""}>الأقل سعرًا</option><option value="ppm" ${S.sort==="ppm"?"selected":""}>الأقل سعرًا للمتر</option>${cmpMode()==="hide"?"":`<option value="fair" ${S.sort==="fair"?"selected":""}>الأقل من وسيط الحي</option>`}</select></div>`;
   if(S.dbState==="pending"&&!S.listings.size)h+=`<div class="empty">جاري تحميل العروض…</div>`;
   else if(!S.db&&!S.trial)h+=`<div class="empty"><b>العروض محفوظة في قاعدة بيانات مشتركة</b><span>تظهر هنا لما تفتح الصفحة من حسابك في Claude. الخريطة ومؤشرات الأسعار شغالة الآن.</span></div>`;
-  else if(!all.length)h+=`<div class="empty"><b>${S.mode==="broker"?"ما فيه عروض في هذا الحي بالتصفية الحالية":"ما فيه فرص مؤكدة في هذا الحي حاليًا"}</b><span>${S.mode==="broker"?"غيّر التصفية، أو أضف عرضًا من تبويب «العروض».":"اختر حيًّا ثانيًا من أعلى الخريطة، أو اسأل الوسيط."}</span>${S.mode==="broker"?`<button class="btn small" data-act="addListing">${ICON.plus} إضافة عرض</button>`:""}</div>`;
+  else if(!all.length)h+=`<div class="empty"><b>${S.mode==="broker"?(k?"ما فيه عروض في هذا الحي بالتصفية الحالية":"ما فيه عروض بالتصفية الحالية"):(k?"ما فيه فرص مؤكدة في هذا الحي حاليًا":"ما فيه فرص مؤكدة حاليًا")}</b><span>${S.mode==="broker"?"غيّر التصفية، أو أضف عرضًا من تبويب «العروض».":"اختر حيًّا ثانيًا من أعلى الخريطة، أو اسأل الوسيط."}</span>${S.mode==="broker"?`<button class="btn small" data-act="addListing">${ICON.plus} إضافة عرض</button>`:""}</div>`;
   else h+=`<div class="lrows">${all.map(lrow).join("")}</div>`;
   return h+`</section>`;
 }
@@ -2208,7 +2212,7 @@ function tourModal(){
    `<button class="btn primary" data-act="tourStart">ابدأ الجولة</button><button class="btn gold" data-act="tourStartClient">${ICON.lock} ابدأ وسلّم الآيباد</button><button class="btn ghost" data-act="closeModal">إلغاء</button>`)}
 function endTourModal(){modal("إنهاء الجولة",`<div class="field"><span class="lbl">النتيجة</span><div class="checks">${[["deposit","دفع عربون"],["followup","يحتاج وقت، نتابع معه"],["nomatch","ما ناسبه شي"]].map(([v,l],i)=>`<label><input type="radio" name="outcome" value="${v}" ${i===1?"checked":""}> ${l}</label>`).join("")}</div></div>
   <div class="field"><label for="endNotes">ملاحظات المتابعة</label><textarea id="endNotes"></textarea></div>`,`<button class="btn primary" data-act="tourEnd">حفظ وإنهاء</button><button class="btn ghost" data-act="closeModal">إلغاء</button>`)}
-function districtOptions(sel){const fs=DATA.districts.features.slice().sort((a,b)=>a.properties.name.localeCompare(b.properties.name,"ar"));return fs.map(f=>`<option value="${esc(f.properties.key)}" ${f.properties.key===sel?"selected":""}>${esc(f.properties.name)}</option>`).join("")}
+function districtOptions(sel){const fs=DATA.districts.features.slice().sort((a,b)=>a.properties.name.localeCompare(b.properties.name,"ar"));return (sel?"":`<option value="" selected>بدون حي محدد</option>`)+fs.map(f=>`<option value="${esc(f.properties.key)}" ${f.properties.key===sel?"selected":""}>${esc(f.properties.name)}</option>`).join("")}
 
 function listingModal(id,pre){const l=id?S.listings.get(id):null;pre=pre||{};const v=(k,d="")=>l&&l[k]!=null?l[k]:(pre[k]!=null?pre[k]:d);S.formPhotos=l&&l.photos?[...l.photos]:(pre.photos?[...pre.photos]:[]);
   const inn=(id&&S.internal.get(id))||{},iv=k=>inn[k]!=null?inn[k]:"";const legacyNotes=(!S.trial||!l||l._local)&&l&&l.notes||"";
@@ -2460,6 +2464,7 @@ const A={
     p.style.top=Math.min(r.bottom+6,innerHeight-200)+"px";p.style.right=Math.max(16,Math.min(innerWidth-r.right,innerWidth-w-16))+"px";
     $("#pickerSearch").value="";renderPicker("");setTimeout(()=>$("#pickerSearch").focus(),30)},
   pickDistrict(d){closePicker();selectDistrict(d.k)},
+  pickAll(){closePicker();S.districtKey=null;S.selectedId=null;ls.set("jawla.d",null);districtLayer.setStyle(dStyle);fitHome();if(S.route!=="map"&&S.route!=="tour"){nav("map");return}renderMapSide(true)},
   group(d){S.group=d.g;renderMapSide()},
   seg(d){S.seg=d.s;renderRail()},
   openListing(d){openListing(d.id)},
@@ -2651,7 +2656,7 @@ async function saveDeposit(){const f=$("#dForm"),id=f.dataset.id,l=S.listings.ge
 
 /* ================= picker ================= */
 function renderPicker(q){const nq=norm(q);const fs=DATA.districts.features.filter(f=>!nq||norm(f.properties.name).includes(nq)).sort((a,b)=>{const ma=DATA.byKey[a.properties.key],mb=DATA.byKey[b.properties.key];if(!!ma!==!!mb)return ma?-1:1;return a.properties.name.localeCompare(b.properties.name,"ar")});
-  $("#pickerList").innerHTML=fs.map(f=>{const m=DATA.byKey[f.properties.key];return `<button role="option" class="${f.properties.key===S.districtKey?"cur":""}" data-act="pickDistrict" data-k="${esc(f.properties.key)}"><span>${esc(f.properties.name)}</span><small>${m?fmt(m.all.med)+" ريال/م²":"بدون مؤشر"}</small></button>`}).join("")||`<p class="note" style="padding:10px">ما لقيت حي بهذا الاسم.</p>`}
+  $("#pickerList").innerHTML=(nq?"":`<button role="option" class="${S.districtKey?"":"cur"}" data-act="pickAll"><span>كل الأحياء</span><small>أبحر وشمال جدة</small></button>`)+fs.map(f=>{const m=DATA.byKey[f.properties.key];return `<button role="option" class="${f.properties.key===S.districtKey?"cur":""}" data-act="pickDistrict" data-k="${esc(f.properties.key)}"><span>${esc(f.properties.name)}</span><small>${m?fmt(m.all.med)+" ريال/م²":"بدون مؤشر"}</small></button>`}).join("")||`<p class="note" style="padding:10px">ما لقيت حي بهذا الاسم.</p>`}
 
 /* ================= events ================= */
 document.addEventListener("click",ev=>{const el=ev.target.closest("[data-act]");
@@ -2703,7 +2708,7 @@ async function start(hot){
   hot=hot||{};
   const lk=((location.hash||"").match(/^#login=([A-Za-z0-9_-]{12,100})$/)||[])[1];
   if(lk){API.key=lk;ls.set("jawla.key",lk);try{history.replaceState(null,"",location.pathname+location.search+"#map")}catch(e){}}
-  const d=ls.get("jawla.d");if(d)S.districtKey=d;if(ls.get("jawla.plans")==="0")S.plansLayer=false;
+  if(ls.get("jawla.plans")==="0")S.plansLayer=false;
   if(hot.districtKey)S.districtKey=hot.districtKey;
   const lock=hot.pinHash||(hot.mode==="client"&&hot.pin?hpin(hot.pin):null)||ss.get("jawla.lock");
   if(lock){S.pinHash=lock;S.mode="client";ss.set("jawla.lock",lock)}
@@ -2716,7 +2721,7 @@ async function start(hot){
   DATA.districts=dj;DATA.market=mj;DATA.byKey=mj.districts;
   const meds=dj.features.map(f=>DATA.byKey[f.properties.key]).filter(Boolean).map(m=>m.all.med).sort((a,b)=>a-b);
   const q=p=>meds[Math.min(meds.length-1,Math.floor(p*meds.length))];DATA.breaks=[q(.2),q(.4),q(.6),q(.8)];DATA.lo=meds[0];DATA.hi=q(.8);
-  if(!dj.features.some(f=>f.properties.key===S.districtKey))S.districtKey="المنار";
+  if(S.districtKey&&!dj.features.some(f=>f.properties.key===S.districtKey))S.districtKey=null;
   showView();initMap();fitDistrict();loadStreets(S.districtKey);loadPlans();loadOfficial();
   if(hot.selectedId)S.selectedId=hot.selectedId;
   renderAll();
@@ -2732,7 +2737,7 @@ async function start(hot){
   if(lk&&API.me)toast("أهلًا "+API.me.name+"، دخلت بحساب المكتب");
   if(S.route==="tour")setTimeout(fitStops,400);
 }
-if(/[?&]qa=1/.test(location.search))window.__T={S,API,A,clientOk,clientSee,shownListings:()=>shownListings(),renderAll,TX,openListing,smartParse};
+if(/[?&]qa=1/.test(location.search))window.__T={S,API,A,clientOk,clientSee,shownListings:()=>shownListings(),renderAll,TX,openListing,smartParse,mapCenter:()=>map.getCenter()};
 const H=window.claude&&window.claude.hot;
 if(H&&typeof H.snapshot==="function"){try{H.snapshot(()=>({pinHash:S.pinHash,trial:S.trial,districtKey:S.districtKey,tourId:S.tourId,shortlist:[...S.shortlist],chosen:[...S.chosen],visited:[...S.visited],selectedId:S.selectedId}))}catch(e){}}
 const boot=d=>start(d).catch(e=>{console.error(e);$("#rail").innerHTML=`<div class="card"><div class="empty"><b>تعذّر تحميل الخريطة</b><span>أعد فتح الصفحة. إذا تكرر، تأكد من الاتصال بالإنترنت.</span></div></div>`});
