@@ -2629,7 +2629,7 @@ async function start(hot){
   if(lk&&API.me)toast("أهلًا "+API.me.name+"، دخلت بحساب المكتب");
   if(S.route==="tour")setTimeout(fitStops,400);
 }
-if(/[?&]qa=1/.test(location.search))window.__T={S,API,clientOk,clientSee,shownListings:()=>shownListings(),renderAll,TX};
+if(/[?&]qa=1/.test(location.search))window.__T={S,API,A,clientOk,clientSee,shownListings:()=>shownListings(),renderAll,TX,openListing};
 const H=window.claude&&window.claude.hot;
 if(H&&typeof H.snapshot==="function"){try{H.snapshot(()=>({pinHash:S.pinHash,trial:S.trial,districtKey:S.districtKey,tourId:S.tourId,shortlist:[...S.shortlist],chosen:[...S.chosen],visited:[...S.visited],selectedId:S.selectedId}))}catch(e){}}
 const boot=d=>start(d).catch(e=>{console.error(e);$("#rail").innerHTML=`<div class="card"><div class="empty"><b>تعذّر تحميل الخريطة</b><span>أعد فتح الصفحة. إذا تكرر، تأكد من الاتصال بالإنترنت.</span></div></div>`});
