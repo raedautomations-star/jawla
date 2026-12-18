@@ -7,7 +7,7 @@
    ===================================================================== */
 const TZ = 'Asia/Riyadh';
 const DEMO_SEED = Date.parse('2026-11-05T12:38:39Z');
-const VERSION = 'jawla-backend-2';
+const VERSION = 'jawla-backend-3';
 
 /* ---------- الأعمدة: [المفتاح، العنوان، النوع، تنسيق الرقم] ----------
    الأنواع: s نص، n رقم، b نعم/لا، j قائمة أو كائن (JSON)، e قيمة من قائمة ثابتة */
@@ -305,7 +305,7 @@ function write_(me, req) {
       if (!found) return { ok: true, ver: ver_(), missing: true };
       archive_(me, col, id, before);
       sh.deleteRow(found);
-      log_(me, 'حذف', col, id, title_(col, before), 'انحذف ونُقل كامل إلى تبويب «المحذوفات»', before);
+      log_(me, 'حذف', col, id, title_(col, before, id), 'انحذف ونُقل كامل إلى تبويب «المحذوفات»', before);
       return { ok: true, ver: bump_() };
     }
     if (op === 'update' && !before) return { ok: false, code: 'not_found', error: 'العنصر غير موجود. يمكن انحذف من جهاز ثاني.' };
@@ -313,7 +313,7 @@ function write_(me, req) {
     delete next.id;
     next.updatedBy = me.name;
     writeRow_(col, sh, found, id, next);
-    log_(me, before ? 'تعديل' : 'إضافة', col, id, title_(col, next), before ? diff_(col, before, next) : summary_(col, next), col === 'tours' ? null : before);
+    log_(me, before ? 'تعديل' : 'إضافة', col, id, title_(col, next, id), before ? diff_(col, before, next) : summary_(col, next), col === 'tours' ? null : before);
     return { ok: true, ver: bump_(), doc: Object.assign({ id: id }, next) };
   } finally { lock.releaseLock(); }
 }
@@ -349,7 +349,7 @@ function writeRow_(col, sh, r, id, doc) {
 }
 function room_(sh, row) { const mx = sh.getMaxRows(); if (row > mx) sh.insertRowsAfter(mx, Math.max(200, row - mx)); }
 function colFmt_(col, k) { const f = TABS[col].fields.filter(x => x[0] === k)[0]; return f ? f[3] : null; }
-function title_(col, d) { try { return TABS[col] ? String(TABS[col].title(d || {})) : ''; } catch (e) { return ''; } }
+function title_(col, d, id) { try { return TABS[col] ? String(TABS[col].title(Object.assign({}, d || {}, id ? { id: id } : {}))) : ''; } catch (e) { return ''; } }
 
 /* =============================== السجل =============================== */
 function logSheet_(name, head) {
@@ -370,7 +370,7 @@ function archive_(me, col, id, doc) {
   const sh = logSheet_(T_DEL, DEL_HEAD);
   const r = sh.getLastRow() + 1;
   room_(sh, r);
-  sh.getRange(r, 1, 1, DEL_HEAD.length).setNumberFormat('@').setValues([[stamp_(), me.name, COL_AR[col] || col, id, title_(col, doc), JSON.stringify(Object.assign({ id: id }, doc)).slice(0, 49000)]]);
+  sh.getRange(r, 1, 1, DEL_HEAD.length).setNumberFormat('@').setValues([[stamp_(), me.name, COL_AR[col] || col, id, title_(col, doc, id), JSON.stringify(Object.assign({ id: id }, doc)).slice(0, 49000)]]);
 }
 function short_(v, col, k) {
   if (v === undefined || v === null || v === '') return '(فاضي)';
