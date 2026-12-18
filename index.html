@@ -1385,7 +1385,7 @@ const API={url:String(CFG.backend||""),key:ls.get("jawla.key")||"",ver:null,load
 const clone=o=>o==null?o:JSON.parse(JSON.stringify(o));
 async function api(a,body){
   if(!API.url)throw {code:"no_backend",message:"رابط الخادم غير مضبوط."};
-  let r;try{r=await fetch(API.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({a},API.key?{k:API.key}:{},body||{})),redirect:"follow",cache:"no-store"})}
+  let r;try{r=await fetch(API.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({a},API.key?{k:API.key}:{},/[?&]qa=1/.test(location.search)?{q:1}:{},body||{})),redirect:"follow",cache:"no-store"})}
   catch(e){throw {code:"unavailable",message:"تعذّر الاتصال بالخادم. تأكد من الإنترنت وأعد المحاولة."}}
   let j;try{j=await r.json()}catch(e){throw {code:"unavailable",message:"وصل رد غير مفهوم من الخادم. أعد المحاولة."}}
   if(!j||!j.ok){const err={code:(j&&j.code)||"server",message:(j&&j.error)||"خطأ في الخادم."};if(err.code==="bad_key")onBadKey();throw err}

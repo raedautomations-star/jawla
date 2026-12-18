@@ -7,7 +7,7 @@
    ===================================================================== */
 const TZ = 'Asia/Riyadh';
 const DEMO_SEED = Date.parse('2026-11-05T12:38:39Z');
-const VERSION = 'jawla-backend-1';
+const VERSION = 'jawla-backend-2';
 
 /* ---------- الأعمدة: [المفتاح، العنوان، النوع، تنسيق الرقم] ----------
    الأنواع: s نص، n رقم، b نعم/لا، j قائمة أو كائن (JSON)، e قيمة من قائمة ثابتة */
@@ -60,7 +60,7 @@ const SETTINGS = { name: 'الإعدادات', fields: [
 const T_USERS = 'المستخدمون', T_LOG = 'السجل', T_DEL = 'المحذوفات', T_HELP = 'اقرأني';
 const LOG_HEAD = ['الوقت', 'المستخدم', 'الدور', 'العملية', 'القسم', 'المعرف', 'العنوان', 'التغييرات', 'النسخة قبل التعديل (JSON)'];
 const DEL_HEAD = ['الوقت', 'المستخدم', 'القسم', 'المعرف', 'العنوان', 'البيانات كاملة (JSON)'];
-const USERS_HEAD = ['الاسم', 'الدور (مدير / وسيط)', 'المفتاح', 'مفعّل (نعم / لا)', 'ملاحظات'];
+const USERS_HEAD = ['الاسم', 'الدور (مدير / وسيط)', 'المفتاح', 'مفعّل (نعم / لا)', 'ملاحظات', 'آخر دخول'];
 const ROLE = { 'مدير': 'admin', 'وسيط': 'broker' };
 const CAN_WRITE = { admin: ['listings', 'internal', 'contacts', 'tours', 'deals', 'settings'], broker: ['listings', 'internal', 'contacts', 'tours', 'deals'] };
 const FT = {}; Object.keys(TABS).forEach(c => { FT[c] = {}; TABS[c].fields.forEach(f => FT[c][f[0]] = f[2]) });
@@ -104,6 +104,7 @@ function handle_(req) {
     const a = String(req.a || '');
     const me = req.k ? userByKey_(String(req.k)) : null;
     if (req.k && !me) return { ok: false, code: 'bad_key', error: 'مفتاح الدخول غير صحيح أو موقوف.' };
+    if (me && !req.q) seen_(me, String(req.k));
     if (a === 'ping') return { ok: true, app: VERSION, ver: ver_() };
     if (a === 'me') return me ? { ok: true, name: me.name, role: me.role } : { ok: false, code: 'bad_key', error: 'اكتب مفتاح الدخول.' };
     if (a === 'sync') return sync_(me, req.since);
@@ -457,14 +458,33 @@ function userByKey_(key) {
   const sh = ss_().getSheetByName(T_USERS);
   let u = null;
   if (sh && sh.getLastRow() >= 2) {
-    sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach(r => {
+    sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().forEach((r, i) => {
       if (u) return;
       const on = !/^(لا|no|false|0)$/i.test(String(r[3]).trim());
-      if (on && String(r[2]).trim() === key && ROLE[String(r[1]).trim()]) u = { name: String(r[0]).trim(), role: ROLE[String(r[1]).trim()] };
+      if (on && String(r[2]).trim() === key && ROLE[String(r[1]).trim()]) u = { name: String(r[0]).trim(), role: ROLE[String(r[1]).trim()], row: i + 2 };
     });
   }
   cache.put(ck, u ? JSON.stringify(u) : '-', 60);
   return u;
+}
+
+/* آخر دخول: وقت آخر استخدام لكل مفتاح، في عمود «آخر دخول» بتبويب «المستخدمون».
+   يتحدّث مرة كل 10 دقائق على الأكثر. الفحوص الآلية ترسل q:1 عشان ما تنحسب دخول لأحد */
+const SEEN_COL = 6;
+function seen_(me, key) {
+  try {
+    const c = CacheService.getScriptCache(), ck = 'last:u:' + me.row;
+    if (!me.row || c.get(ck)) return;
+    c.put(ck, '1', 600);
+    const sh = ss_().getSheetByName(T_USERS);
+    if (!sh || String(sh.getRange(me.row, 3).getValue()).trim() !== key) return;
+    const head = sh.getRange(1, SEEN_COL);
+    if (String(head.getValue()).trim() !== 'آخر دخول') {
+      head.setValue('آخر دخول');
+      try { sh.getRange(1, SEEN_COL - 1).copyFormatToRange(sh, SEEN_COL, SEEN_COL, 1, 1); } catch (e) {}
+    }
+    sh.getRange(me.row, SEEN_COL).setNumberFormat('@').setValue(Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm'));
+  } catch (err) { console.error(err); }
 }
 
 /* =========================== تعديل يدوي في الجدول =========================== */
